@@ -148,6 +148,23 @@ class Settings(QtCore.QSettings):
         return ('a4', 'a3', 'letter', 'tabloid')
 
     @property
+    def page_orientation(self):
+        """Page orientation (see :attr:`page_orientation_list`)."""
+        return self.value('page_orientation', 'landscape')
+
+    @page_orientation.setter
+    def page_orientation(self, value):
+        value = value.lower()
+        if value not in self.page_orientation_list:
+            raise ValueError('Illegal value')
+        self.setValue('page_orientation', value)
+
+    @property
+    def page_orientation_list(self):
+        """Allowed values for :attr:`page_orientation`."""
+        return ('landscape', 'portrait')
+
+    @property
     def page_margin_mm(self):
         """Page margin in mm."""
         return float(self.value('page_margin', 5))
@@ -730,10 +747,25 @@ class SettingsPdfTab(QtWidgets.QDialog):
                 break
         else:
             raise LcgException('Invalid pagesize from settings')
+        # Page orientation; landscape or portrait
+        self.__page_orientation_cb = QtWidgets.QComboBox()
+        _tip = ('Orientation of generated PDF pages (determines card '
+                'layout, e.g. 4x2 cards in landscape or 3x3 on A4 portrait)')
+        self.__page_orientation_cb.setToolTip(_tip)
+        for option in self.__settings.page_orientation_list:
+            self.__page_orientation_cb.addItem(option)
+        _prop = self.__settings.page_orientation
+        for i in range(self.__page_orientation_cb.count()):
+            if self.__page_orientation_cb.itemText(i).lower() == _prop:
+                self.__page_orientation_cb.setCurrentIndex(i)
+                break
+        else:
+            raise LcgException('Invalid page orientation from settings')
         # Page feed direction; portrait or landscape
         self.__feed_dir_cb = QtWidgets.QComboBox()
         _tip = ('Feed direction when printing the PDF (required for '
-                'correct positioning of card backs for 2-sided printing)')
+                'correct positioning of card backs for 2-sided printing; '
+                'does not change page orientation)')
         self.__feed_dir_cb.setToolTip(_tip)
         for option in self.__settings.feed_dir_list:
             self.__feed_dir_cb.addItem(option)
@@ -791,6 +823,9 @@ class SettingsPdfTab(QtWidgets.QDialog):
         main_layout.addWidget(lbl('Page size:'), row, 0)
         main_layout.addWidget(self.__pagesize_cb, row, 1, 1, colspan)
         row += 1
+        main_layout.addWidget(lbl('Page orientation:'), row, 0)
+        main_layout.addWidget(self.__page_orientation_cb, row, 1, 1, colspan)
+        row += 1
         main_layout.addWidget(lbl('Paper feed direction:'), row, 0)
         main_layout.addWidget(self.__feed_dir_cb, row, 1, 1, colspan)
         row += 1
@@ -828,6 +863,8 @@ class SettingsPdfTab(QtWidgets.QDialog):
     def commit(self):
         """Commit registered values to config object."""
         self.__settings.pagesize = self.__pagesize_cb.currentText()
+        self.__settings.page_orientation = (
+            self.__page_orientation_cb.currentText())
         self.__settings.feed_dir = self.__feed_dir_cb.currentText()
         _w_fl_val = lambda w: float(w.text())
         self.__settings.page_margin_mm = _w_fl_val(self.__margin_le)

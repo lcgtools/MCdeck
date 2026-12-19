@@ -1802,7 +1802,8 @@ class Deck(QtWidgets.QScrollArea):
                       c_width=_s.card_width_mm, c_height=_s.card_height_mm,
                       bleed=_s.card_bleed_mm, margin=_s.page_margin_mm,
                       spacing=_s.card_min_spacing_mm,
-                      fold=_s.card_fold_distance_mm, folded=(not _s.twosided))
+                      fold=_s.card_fold_distance_mm, folded=(not _s.twosided),
+                      orientation=_s.page_orientation)
             gen.setTwosidedSubset(odd=True, even=True)
             gen.setTwosidedEvenPageOffset(0, 0)
             gen.setFeedDir(_s.feed_dir)
